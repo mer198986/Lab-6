@@ -5,6 +5,8 @@ editor_options:
   chunk_output_type: console
 ---
 
+Mary Elizabeth Rudd
+
 ```{r, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 ```
@@ -15,6 +17,8 @@ knitr::opts_chunk$set(echo = TRUE)
 library(sf)
 library(tidyverse)
 library(tmap)
+library(car)
+library(lmtest)
 ```
 
 **Overview:**
@@ -53,68 +57,175 @@ We will start by exploring the distribution of our variables.
 **Question 1** _Create histograms for LST, NDVI, impervious surface, tree cover, precipitation, slope, and elevation. Based on these graphs, assess the normality of these variables._
 
 ```{r}
-#Code goes here.
+ggplot(lab6_data,aes(x=lst_c)) +
+  geom_histogram()
+
+ggplot(lab6_data,aes(x=ndvi)) + 
+  geom_histogram()
+
+ggplot(lab6_data,aes(x=impervious_pct)) + 
+  geom_histogram()
+
+ggplot(lab6_data,aes(x=tree_cover_pct)) + 
+  geom_histogram()
+
+ggplot(lab6_data,aes(x=prism_ppt_mm)) + 
+  geom_histogram()
+
+ggplot(lab6_data,aes(x=slope)) +  
+  geom_histogram()
+
+ggplot(lab6_data,aes(x=elevation)) +  
+  geom_histogram()
 ```
 
-{Your assessment of the variables' normality goes here.}
+-LST: fairly normal, slight right skew
+
+-NDVI: left skew
+
+-Impervious Surface: kind of normal but with a some large left outliers
+
+-Tree Cover Pct: left skewed
+
+-Precipitation: very left!
+
+-Slope: also very left
+
+-Elevation: again, very left skewed
+
 
 **Question 2** _Use tmap to map these same variables using "fisher" as the classification method/style. For an extra challenge, use `tmap_arrange` to plot all maps in a single figure._
 
 ```{r}
+tmap_mode("plot") #maybe change to dots to render within the QMD
 
+tm1<-tm_shape(lab6_data)+
+  tm_fill(fill="lst_c", fill.scale=tm_scale_intervals(style="fisher"), col_alpha=0)
+
+tm2<-tm_shape(lab6_data)+
+  tm_polygons(fill="ndvi",fill.scale=tm_scale_intervals(style="fisher"), col_alpha=0)
+
+
+tm3<-tm_shape(lab6_data)+
+  tm_polygons(fill="impervious_pct", fill.scale=tm_scale_intervals(style="fisher"), col_alpha=0)
+
+
+tm4<-tm_shape(lab6_data)+
+  tm_polygons(fill="tree_cover_pct", fill.scale=tm_scale_intervals(style="fisher"), col_alpha=0)
+
+
+tm5<-tm_shape(lab6_data)+
+  tm_polygons(fill="prism_ppt_mm", fill.scale=tm_scale_intervals(style="fisher"), col_alpha=0)
+
+
+tm6<-tm_shape(lab6_data)+
+  tm_polygons(fill="slope", fill.scale=tm_scale_intervals(style="fisher"), col_alpha=0)
+
+
+tm7<-tm_shape(lab6_data)+
+  tm_polygons(fill="elevation", fill.scale=tm_scale_intervals(style="fisher"), col_alpha=0)
+
+maps<-tmap_arrange(tm1,tm2,tm3,tm4,tm5,tm6,tm7, ncol=4)
+
+png("lab6_maps.png", width=16, height=8, units="in", res=150)
+print(maps)
+dev.off()
+
+print(maps)
 ```
 
 
 **Question 3** _Based on the maps from question 2, summarise major patterns you see in the spatial distribution of these data from any of your variables of interest. How do they appear to be associated with the LST variable?_
 
-{Your response here.}
+Higher surface temperatures are concentrated in the eastern and southern part of the study area. Vegetation, precipitation, slope, and and tree cover seem to have an inverse relationship with surface temperature, and elevation seems to have a positive correlation with surface temperatures. There does not seem to be much of a spatial pattern with impervious surfaces, but it seems as though impervious services are more present in urban areas (shocking!) and also follow in terstate 5
 
 **Question 4** _Create univariate models for each of the variables listed in question 1, with LST as the dependent variable. Print the summary of each model. Write a summary of those results that indicates the direction, magnitude, and significance for each model coefficient._
 
 ```{r}
+ndvi_model<-lm(lst_c~ndvi, data=lab6_data)
+summary(ndvi_model)
 
+imperv_model<-lm(lst_c~impervious_pct, data=lab6_data)
+summary(imperv_model)
+
+tree_cover_model<-lm(lst_c~tree_cover_pct, data=lab6_data)
+summary(tree_cover_model)
+
+precip_model<-lm(lst_c~prism_ppt_mm, data=lab6_data)
+summary(precip_model)
+
+slope_model<-lm(lst_c~slope, data=lab6_data)
+summary(slope_model)
+
+elev_model<-lm(lst_c~elevation, data=lab6_data)
+summary(elev_model)
 ```
 
-{Discussion here}
+NDVI: The vegetation variable is significant, and for every one unit increase in vegetation (whatever unit that might be), land surface temperature goes down by about 25ºC. Our multiple R^2 is 0.4776, meaning this model explains around 47.76% of variance in temperatures are explained by vegetation levels.
+
+Impervious surface: This variable is also significant. For every unit of increase in percentage of impervious surfaces, land surface temperature goes up by about 0.05ºC. Our multiple R^2 is 0.0484, meaning only 4.84% of variance in temperatures are explained by the percentage of impervious surfaces in a pixel
+
+Tree cover: This variable is significant. For every unit increase in percentage of tree cover, land surface temperatures go down by 0.376ºC. Our multiple R^2 is 0.5869, meaning that 58.69% of the variance in land surface temperatures are explained by tree cover. This variable is very similar to the NDVI variable, as they are measuring very similar things. 
+
+Precipitation: This variable is significant. For every millimeter increase in precipitation, we see land surface temperatures decrease by 0.149ºC. Our R^2 is 0.2952, meaning 29.52% of variance in land surface temperatures are explained by precipitation amounts 
+
+Slope: This variable is significant. For every degree increase in slope, land surface temperature decreases by 0.565ºC. The R^2 is 0.1306, meaning 13.06% of variance in temperatures can be explained by slope
+
+Elevation: This variable is significant, but it has the least amount of explanatory power in the model. There is a positive relationship between elevation and slope, meaning that when elevation increases, temperature also increases, but extremely modestly. The R^2 is only at 0.0177, meaning only 1.77% of the variance in temperatures can be explained by elevation.  
+
 
 **Question 5** _Create a multivariate regression model with the variables of interest, choosing EITHER NDVI or tree cover (but not both), since both measure vegetation. You may also choose to leave out any variables that were insignificant in Q4. Use the univariate models as your guide. Print the summary of the model._
 
 ```{r}
-#Code goes here
+big_model<-lm(lst_c~ndvi+impervious_pct+prism_ppt_mm+slope+elevation,data=lab6_data)
+summary(big_model)
 ```
 
 **Question 6** _Summarize the results of the multivariate model. What are the direction, magnitude, and significance of each coefficient? How did it change from the univariate models you created in Q4 (if at all)? What do the R2 and F-statistic values tell you about overall model fit?_
 
-{Response goes here}
+Each coefficient is significant, having a p-value of <2e-16. All of the coefficients had a negative relationship with land surface temperatures other than elevation. With increases in NDVI, we see a decrease in temperature by 24.85ºC. The relationship between vegetation and land surface temperatures had the highest magnitude of any of the coefficients. Impervious surface percentage, precipitation, slope, and elevation all have modest magnitudes in their relationship with land surface temperatures compared to NDVI. Our R^2 of 0.6099 shows us that 60.99% of the variance in land surface temperatures can be explained by this model. Our F statistic shows that our model is statistically significant, with a value of 3700 on 5 and 11831 DF and a p-value of < 2.2e-16. This model together explains more than any one singular variable, so it is a better fit than just looking at individual variables. 
 
 **Question 7** _Use a histogram and a map to assess the normality of residuals and any spatial autocorrelation. Summarise any notable patterns that you see._
 
 ```{r}
-#Code goes here
+lab6_data$residuals<-residuals(big_model)
+
+ggplot(lab6_data,aes(x=residuals)) +
+  geom_histogram()
+
+tm_shape(lab6_data)+
+  tm_fill(fill="residuals",fill.scale=tm_scale_intervals(style="fisher"), col_alpha=0)
+
+tm_shape(lab6_data)+
+  tm_dots("residuals", size=0.5)
 ```
 
-{Summary goes here}
+The residuals seem to be normally distributed, with the residuals being centered near zero on the histogram. Without running a Moran's I or any other spatial autocorrelation test, it seems just from looking at the map that there is some degree of positive spatial autocorrelation. Residuals with low values are typically surrounded by other low value residuals, and the same for high value residuals. I see clustering of higher value residuals in southern California, as well as northeastern Oregon and Washington, whereas I see clustering on the other end closer to the coast of California and in the middle of Washington and Oregon.  
 
 **Question 8** _Assess any issues with multicollinearity or heteroskedastity in this model using the techniques shown in class. Run the appropriate tests and explain what their results show you._
 
 ```{r}
-#Code goes here
+vif(big_model) #multicollinearity
+
+bptest(big_model) #heteroskedasticity
+
 ```
 
-{Interpretation goes here}
+All of the values generated in the vif test are below 5, meaning that there is no severe multicollinearity among the different coefficients we are measuring. With the Breusch-Pagan test, we can see that we have a very small p-value, meaning that there is some heteroskedasticity and that the residual variance is not constant across different variables. This could affect things like our standard error, confidence intervals, or p-values. 
 
 **Question 9** _How would you summarise the results of this model in a sentence or two? In addition, looking at the full model and your diagnostics, do you feel this is a model that provides meaningful results? Explain your answer. As part of your answer, consider that NDVI (or tree cover), impervious surface, and LST are all derived from satellite data, and that neighboring tracts tend to have similar values. How might each of these affect how you interpret the model?_
 
-{Discussion here.}
+
+Across tracts in California, Oregon, and Washington during summer 2021, higher vegetation (ndvi), greater precipitation, and steeper slopes are associated with lower land surface temperature, while higher elevation is associated with slightly higher LST, with our  model accounting for around 61% of variation in land surface temperatures. I think this model provides some meaningful results, however because the residuals show some spatial autocorrelation and heteroskedasticity, our standard errors and p-values might not be entirely accurate. While I'm not overly familiar with the effects that satellite based data have on models, I would expect satellite data to have a higher degree of spatial autocorrelation or a higher degree of error as some colors or other things within the satellite imagery might be ambiguous or harder to interpret. There is always a chance that the model processing these images in the first place could have some error, possibly leading to skewed results or values. This error could be caused by differences in resolutions or maybe even weather conditions making it hard to measure. 
 
 
 **Disclosure of assistance:** _Besides class materials, what other sources of assistance did you use while completing this lab? These can include input from classmates, relevant material identified through web searches (e.g., Stack Overflow), or assistance from ChatGPT or other AI tools. How did these sources support your own learning in completing this lab?_
 
-{Response here.}
+Question 4 maps - used google gemini responses to figure out how to make it run faster and settled on using the png() function. Camryn and I compared our answers at home before submitting (so not really help I guess, we just found that we had the same answers in the lab). I used various webpages to help learn more about fct_relevel() and to try and brush up on multicollinearity and heteroskedasticity. I also used our class notes and readings to review how to interpret my results. 
 
 **Lab reflection:** _How do you feel about the work you did on this lab? Was it easy, moderate, or hard? What were the biggest things you learned by completing it?_
 
-{Discussion here.}
+I felt like the content of this lab was fairly easy, but the hard part is trying to interpret results. I feel like I got a pretty basic understanding of my models and was able to interpret them well, but I have a feeling that there are some gaps in my knowledge. I still do not feel super confident in interpreting heteroskedasticity or multicollinearity results, and so I was uncertain about my interpretations due to that. I feel like while I have a good basis for interpreting statistical results, I could definitely go more in depth and get a deeper understanding of what these tests are saying. If you have time (even if over email) I would love to know what was maybe missing in this lab or what I could expand upon in my analysis. 
 
 
 **Challenge question**
@@ -122,5 +233,24 @@ We will start by exploring the distribution of our variables.
 So far we have treated land cover only through continuous variables. Add the land cover class (`nlcd_label`) to your multivariate model from Question 5 as a categorical variable. Use `relevel()` or `fct_relevel()` to choose a meaningful reference category (for example, Developed, medium). Interpret the coefficients for the land cover categories relative to your reference category, and explain how the coefficients for the continuous variables changed after adding land cover. Also chart and map the residuals of the new model to assess whether it improves on the model from Question 5. Finally, write a short section that summarises what, if anything, this model tells you.
 
 ```{r}
+table(lab6_data$nlcd_label) #I counted the number of occurrences of each category, because after brushing up on reference categories, I wanted to pick the most frequently occurring category, which in this case is "Developed, medium". There is a good bit of variation among these categories so I decided to use the largest
 
+lab6_nlcd_data<-lab6_data %>%
+  mutate(nlcd_label=fct_relevel(nlcd_label,"Developed, medium"))
+
+nlcd_model<-lm(lst_c~ndvi+impervious_pct+prism_ppt_mm+slope+elevation+nlcd_label,data=lab6_nlcd_data)
+summary(nlcd_model)
+
+lab6_nlcd_data$residuals<-residuals(nlcd_model)
+
+ggplot(lab6_nlcd_data,aes(x=residuals)) +
+  geom_histogram()
+
+tm_shape(lab6_nlcd_data)+
+  tm_fill(fill="residuals",fill.scale=tm_scale_intervals(style="fisher"), col_alpha=0)
 ```
+
+Writeup:
+
+Not much changes about the continuous variables, they all keep the same direction as the previous model, and their magnitudes only change slightly. The overall model fit is better with the addition of the NLCD variable, with our model R^2 going from 60.99% to 63.89%. Our F statistic also shows an improvement in fit. Compared to developed, medium density land, a lot of land classes have lower estimated land surface temperature values. High density developed land even has a lower land surface temperature. The only land classes that have a similar or higher land surface temperature value are grassland, low density developed, barren, and shrub/scrub. However, the only one of these that is statistically significant is Grassland. 
+
